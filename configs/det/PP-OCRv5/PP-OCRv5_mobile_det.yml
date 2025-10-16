@@ -74,7 +74,7 @@ Train:
     data_dir: ./train_data/icdar2015/text_localization/
     label_file_list:
       - ./train_data/icdar2015/text_localization/train_icdar2015_label.txt
-    ratio_list: [1.0]
+    ratio_list: [1.0] # 上面的label來源可以多筆list ,可選：設定每個資料集的採樣比例 [0.8, 0.2]
     transforms:
     - DecodeImage:
         img_mode: BGR

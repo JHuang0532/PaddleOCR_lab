@@ -17,8 +17,8 @@ import json
 
 
 def gen_rec_label(input_path, out_label):
-    with open(out_label, "w") as out_file:
-        with open(input_path, "r") as f:
+    with open(out_label, "w", encoding="utf-8") as out_file:
+        with open(input_path, "r", encoding="utf-8") as f:
             for line in f.readlines():
                 tmp = line.strip("\n").replace(" ", "").split(",")
                 img_path, label = tmp[0], tmp[1]
@@ -26,8 +26,44 @@ def gen_rec_label(input_path, out_label):
                 out_file.write(img_path + "\t" + label + "\n")
 
 
+def gen_rec_label_from_icdar2015(root_path, input_dir, out_label):
+    """
+    Generate recognition label from ICDAR2015 format
+    """
+    with open(out_label, "w", encoding="utf-8") as out_file:
+        for label_file in os.listdir(input_dir):
+            if not label_file.endswith(".txt"):
+                continue
+
+            # Extract image name from label file name (gt_img_1.txt -> img_1.jpg)
+            img_name = label_file.replace("gt_", "").replace(".txt", ".jpg")
+            img_path = os.path.join(root_path, img_name)
+
+            # Read label file
+            label_path = os.path.join(input_dir, label_file)
+            with open(label_path, "r", encoding="utf-8-sig") as f:
+                for line in f.readlines():
+                    line = line.strip("\n\r").replace("\xef\xbb\xbf", "")
+                    if not line:
+                        continue
+
+                    # Parse ICDAR2015 format: x1,y1,x2,y2,x3,y3,x4,y4,transcription
+                    parts = line.split(",")
+                    if len(parts) >= 9:
+                        transcription = ",".join(
+                            parts[8:]
+                        )  # Handle transcription with commas
+
+                        # Skip images with ### (illegible text)
+                        if transcription == "###":
+                            continue
+
+                        # Write to output file
+                        out_file.write(img_path + "\t" + transcription + "\n")
+
+
 def gen_det_label(root_path, input_dir, out_label):
-    with open(out_label, "w") as out_file:
+    with open(out_label, "w", encoding="utf-8") as out_file:
         for label_file in os.listdir(input_dir):
             img_path = os.path.join(root_path, label_file[3:-4] + ".jpg")
             label = []
@@ -56,13 +92,13 @@ if __name__ == "__main__":
         "--mode",
         type=str,
         default="rec",
-        help="Generate rec_label or det_label, can be set rec or det",
+        help="Generate rec_label or det_label, can be set rec, det, or rec_icdar2015",
     )
     parser.add_argument(
         "--root_path",
         type=str,
         default=".",
-        help="The root directory of images.Only takes effect when mode=det ",
+        help="The root directory of images.Only takes effect when mode=det or rec_icdar2015",
     )
     parser.add_argument(
         "--input_path",
@@ -78,5 +114,8 @@ if __name__ == "__main__":
     if args.mode == "rec":
         print("Generate rec label")
         gen_rec_label(args.input_path, args.output_label)
+    elif args.mode == "rec_icdar2015":
+        print("Generate rec label from ICDAR2015 format")
+        gen_rec_label_from_icdar2015(args.root_path, args.input_path, args.output_label)
     elif args.mode == "det":
         gen_det_label(args.root_path, args.input_path, args.output_label)
